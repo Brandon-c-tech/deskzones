@@ -2,17 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleIdentifier</key><string>com.chunyu.tritime</string>
-  <key>CFBundleName</key><string>三地时刻</string>
-  <key>CFBundleDisplayName</key><string>三地时刻</string>
-  <key>CFBundleExecutable</key><string>TriTime</string>
+  <key>CFBundleIdentifier</key><string>io.github.brandon-c-tech.deskzones</string>
+  <key>CFBundleName</key><string>DeskZones</string>
+  <key>CFBundleDisplayName</key><string>DeskZones</string>
+  <key>CFBundleExecutable</key><string>DeskZones</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSCalendarsFullAccessUsageDescription</key><string>在三地时刻表上淡淡显示哪些时间已被占用，并在点击的时间段直接创建日程。</string>
-  <key>NSCalendarsUsageDescription</key><string>在三地时刻表上淡淡显示哪些时间已被占用，并在点击的时间段直接创建日程。</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>在时区表上淡淡显示哪些时间已被占用，并在点击的时间段直接创建日程。</string>
+  <key>NSCalendarsUsageDescription</key><string>在时区表上淡淡显示哪些时间已被占用，并在点击的时间段直接创建日程。</string>
 </dict>
 </plist>

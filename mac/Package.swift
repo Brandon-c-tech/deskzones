@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "TriTime",
+    name: "DeskZones",
     platforms: [.macOS(.v14)],
-    targets: [.executableTarget(name: "TriTime", path: "Sources")]
+    targets: [.executableTarget(name: "DeskZones", path: "Sources")]
 )

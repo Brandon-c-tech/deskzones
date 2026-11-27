@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>三地时刻</title>
+<title>DeskZones</title>
+<meta name="description" content="DeskZones · 桌面时区表：2–6 个时区逐小时对照，淡淡显示日历占用，点一下就建日程。">
 <style>
 :root{--g:#7fb2ff;--a:#ff7a6e;--ROW:27px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -15,51 +16,55 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
   radial-gradient(900px 800px at 10% 90%,#5fa9da 0%,transparent 60%),
   linear-gradient(175deg,#1f6fb8,#3b8ccc 55%,#6aa9d6)}
 .menubar{position:fixed;top:0;left:0;right:0;height:26px;display:flex;align-items:center;gap:18px;
-  padding:0 14px;font-size:13px;background:rgba(255,255,255,.08);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:2}
+  padding:0 14px;font-size:13px;background:rgba(255,255,255,.08);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:20}
 .menubar b{font-weight:600}.menubar .sp{flex:1}
+.gl{background:none;border:0;color:#fff;cursor:pointer;padding:2px 6px;border-radius:5px;display:flex;align-items:center}
+.gl.on,.gl:hover{background:rgba(255,255,255,.2)}
 .caption{position:fixed;right:18px;bottom:14px;font-size:11px;opacity:.6}
 
 /* ---------- 小组件 ---------- */
-.w{position:fixed;top:38px;left:14px;width:330px;max-height:calc(100vh - 52px);
+.w{position:fixed;top:38px;left:14px;max-height:calc(100vh - 52px);
   display:flex;flex-direction:column;border-radius:22px;padding:8px;
   background:rgba(20,70,130,.22);border:1px solid rgba(255,255,255,.28);
   backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
-  opacity:.6;transition:opacity .4s,background .4s,box-shadow .4s;z-index:3;user-select:none}
+  opacity:.6;transition:opacity .4s,background .4s,box-shadow .4s,width .3s;z-index:3;user-select:none}
 .w.on{opacity:1;background:rgba(14,52,104,.55);box-shadow:0 24px 60px rgba(0,20,60,.35)}
-
-.hd,.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
-.hd{padding:4px 0 6px;text-align:center;font-size:13px;font-weight:800;letter-spacing:.06em}
-.hd span{position:relative}
-
+.hd,.row{display:grid;gap:4px}
+.hd{padding:4px 0 6px;text-align:center;font-size:13px;font-weight:800;letter-spacing:.05em}
+.hd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc{overflow-y:auto;scrollbar-width:none;position:relative;border-radius:12px}
 .sc::-webkit-scrollbar{display:none}
 .rows{position:relative}
 .row{height:var(--ROW);position:relative;cursor:pointer}
 .cell{position:relative;display:flex;align-items:center;justify-content:center;
-  font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;z-index:1}
-.cell::before{content:"";position:absolute;left:0;right:0;top:0;bottom:1px;z-index:-1;
-  background:rgba(4,30,70,.34)}
+  font-size:var(--fs,15px);font-weight:500;font-variant-numeric:tabular-nums;z-index:1}
+.cell::before{content:"";position:absolute;left:0;right:0;top:0;bottom:1px;z-index:-1;background:rgba(4,30,70,.34)}
 .cell.day::before{background:rgba(255,255,255,.27)}
 .cell.s::before{top:3px;border-top-left-radius:10px;border-top-right-radius:10px}
 .cell.e::before{bottom:3px;border-bottom-left-radius:10px;border-bottom-right-radius:10px}
 .cell.night{color:rgba(255,255,255,.82)}
-.cell.s{padding-right:26px}
-.row.now .cell{font-weight:800;font-size:15px}
-.cell em{position:absolute;right:4px;font-style:normal;font-size:10px;font-weight:700;
-  padding:1px 4px;border-radius:5px;background:rgba(255,255,255,.24);color:rgba(255,255,255,.9)}
+.cell.s{padding-right:30px}
+.row.now .cell{font-weight:800}
+.cell em{position:absolute;right:4px;font-style:normal;font-size:9px;line-height:9px;font-weight:700;text-align:center;
+  padding:1px 4px;border-radius:5px;background:rgba(255,255,255,.24);color:rgba(255,255,255,.92)}
+.cell em i{display:block;font-style:normal;font-weight:600}
+.compact .cell.s{padding-right:24px}
+.compact .cell em{font-size:7.5px;line-height:8px;padding:1px 2.5px;right:3px}
 
-/* 占用：淡淡一层 + 左侧细条 */
-.busy{position:absolute;left:0;right:0;pointer-events:none;z-index:2;border-radius:3px;
-  background:color-mix(in srgb,var(--c) 24%,transparent);
-  box-shadow:inset 3px 0 0 var(--c)}
+/* 占用 */
+.busy{position:absolute;left:0;right:0;pointer-events:none;z-index:2;border-radius:4px;
+  background:
+    repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 70%,transparent) 0 1.6px,transparent 1.6px 6px),
+    color-mix(in srgb,var(--c) 16%,transparent);
+  box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 75%,transparent)}
 .busy.g{--c:var(--g)}.busy.a{--c:var(--a)}
 .busy.draft{--c:#fff;background:rgba(255,255,255,.16);box-shadow:none;outline:1.5px dashed rgba(255,255,255,.85);outline-offset:-1.5px}
 .busy.flash{animation:fl 1s ease}
-@keyframes fl{40%{background:color-mix(in srgb,var(--c) 55%,transparent)}}
+@keyframes fl{40%{background:color-mix(in srgb,var(--c) 60%,transparent)}}
 .tip{position:absolute;right:4px;z-index:4;pointer-events:none;font-size:10.5px;font-weight:600;
   padding:2px 6px;border-radius:6px;background:rgba(8,28,60,.92);white-space:nowrap;opacity:0;transition:opacity .12s}
 .tip.on{opacity:1}
-
+.tip b{display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:5px;vertical-align:1px}
 .ghost{position:absolute;left:0;right:0;height:calc(var(--ROW)/2);pointer-events:none;z-index:2;border-radius:4px;
   background:rgba(255,255,255,.16);opacity:0;transition:opacity .12s}
 .w.on .sc:hover .ghost{opacity:1}
@@ -67,12 +72,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 
 /* 新建 */
 .cmp{position:absolute;left:0;right:0;z-index:6;border-radius:12px;padding:10px;cursor:default;
-  background:rgba(10,30,62,.97);border:1px solid rgba(255,255,255,.2);box-shadow:0 14px 34px rgba(0,10,40,.45);
+  background:#0a1e3e;border:1px solid rgba(255,255,255,.2);box-shadow:0 14px 34px rgba(0,10,40,.45);
   animation:pop .2s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
-.cmp .zt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:8px;text-align:center}
-.cmp .zt div{font-size:10px;font-weight:700;letter-spacing:.04em;color:rgba(255,255,255,.7)}
-.cmp .zt b{display:block;font-size:12px;font-weight:600;color:#fff;margin-top:1px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.cmp .zt{display:grid;gap:4px;margin-bottom:8px;text-align:center}
+.cmp .zt div{font-size:9.5px;font-weight:700;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden}
+.cmp .zt b{display:block;font-size:12px;font-weight:600;color:#fff;margin-top:1px;font-variant-numeric:tabular-nums}
+.compact .cmp .zt b{font-size:10.5px}
 .cmp input{width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:8px;
   color:#fff;font:inherit;font-size:13px;padding:6px 9px;outline:none}
 .cmp input::placeholder{color:rgba(255,255,255,.5)}
@@ -88,60 +94,122 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 .act button{border:0;font:inherit;font-size:12px;padding:4px 11px;border-radius:7px;cursor:pointer;color:#fff;background:rgba(255,255,255,.14)}
 .act .ok{background:#fff;color:#0b2a55;font-weight:700}
 
-@media (max-width:380px){.w{left:8px;width:calc(100vw - 16px)}}
+/* 设置（菜单栏弹出） */
+.set{position:fixed;top:32px;right:10px;width:380px;max-width:calc(100vw - 20px);z-index:30;border-radius:14px;padding:14px;
+  background:rgba(28,32,44,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.4);
+  font-size:13px;display:none}
+.set.on{display:block;animation:pop .18s ease}
+.set h4{font-size:13px;margin-bottom:8px}
+.zr{display:grid;grid-template-columns:18px 72px 1fr 22px;gap:6px;align-items:center;margin-bottom:6px}
+.zr .mv{display:flex;flex-direction:column;gap:0}
+.zr .mv button,.zr .rm{background:none;border:0;color:rgba(255,255,255,.6);cursor:pointer;font-size:10px;line-height:10px;padding:1px}
+.zr .rm{font-size:16px}
+.zr button:disabled{opacity:.2;cursor:default}
+.set input,.set select{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:6px;color:#fff;font:inherit;font-size:12.5px;padding:4px 6px;width:100%}
+.set select option{color:#000}
+.set .add{margin:4px 0 12px;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:6px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.set .add:disabled{opacity:.35}
+.set .ln{display:flex;align-items:center;gap:8px;margin-top:8px}
+.set .ln select{width:auto}
+.set hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:4px 0 6px}
+.set .rs{margin-top:12px;background:none;border:0;color:rgba(255,255,255,.6);font:inherit;font-size:12px;cursor:pointer;padding:0}
+
+@media (max-width:520px){.w{left:8px;max-width:calc(100vw - 16px)}}
 </style>
 </head>
 <body>
 <div class="desk"></div>
-<div class="menubar"><b></b><b>Finder</b><span>文件</span><span>编辑</span><span>显示</span><div class="sp"></div><span id="mb"></span></div>
-<div class="caption">概念演示 · 日程为示例数据</div>
+<div class="menubar"><b></b><b>Finder</b><span>文件</span><span>编辑</span><span>显示</span><div class="sp"></div>
+  <button class="gl" id="gl" aria-label="设置"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.6 2.6 3.8 5.7 3.8 9.2s-1.2 6.6-3.8 9.2c-2.6-2.6-3.8-5.7-3.8-9.2S9.4 5.4 12 2.8z"/></svg></button>
+  <span id="mb"></span></div>
+<div class="caption">DeskZones 概念演示 · 日程为示例数据</div>
 
 <div class="w" id="w">
   <div class="hd" id="hd"></div>
   <div class="sc" id="sc"><div class="rows" id="rows"></div></div>
 </div>
 
+<div class="set" id="set"></div>
+
 <script>
-const HOUR=36e5,ROWS=36;
+const HOUR=36e5;
 const RH=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ROW'));
-const Z=[{n:'BEI',tz:'Asia/Shanghai'},{n:'SFO',tz:'America/Los_Angeles'},{n:'NYC',tz:'America/New_York'}];
-const WDC={Sun:'周日',Mon:'周一',Tue:'周二',Wed:'周三',Thu:'周四',Fri:'周五',Sat:'周六'};
-const SRC={g:'Google',a:'日历'};
+const CITIES=[
+ ['BEI','北京 Beijing','Asia/Shanghai'],['SHA','上海 Shanghai','Asia/Shanghai'],['HKG','香港 Hong Kong','Asia/Hong_Kong'],
+ ['TPE','台北 Taipei','Asia/Taipei'],['SIN','新加坡 Singapore','Asia/Singapore'],['TYO','东京 Tokyo','Asia/Tokyo'],
+ ['SEL','首尔 Seoul','Asia/Seoul'],['BKK','曼谷 Bangkok','Asia/Bangkok'],['DEL','新德里 New Delhi','Asia/Kolkata'],
+ ['DXB','迪拜 Dubai','Asia/Dubai'],['IST','伊斯坦布尔 Istanbul','Europe/Istanbul'],['LON','伦敦 London','Europe/London'],
+ ['PAR','巴黎 Paris','Europe/Paris'],['BER','柏林 Berlin','Europe/Berlin'],['AMS','阿姆斯特丹 Amsterdam','Europe/Amsterdam'],
+ ['SFO','旧金山 San Francisco','America/Los_Angeles'],['LAX','洛杉矶 Los Angeles','America/Los_Angeles'],
+ ['SEA','西雅图 Seattle','America/Los_Angeles'],['DEN','丹佛 Denver','America/Denver'],['CHI','芝加哥 Chicago','America/Chicago'],
+ ['NYC','纽约 New York','America/New_York'],['TOR','多伦多 Toronto','America/Toronto'],['SAO','圣保罗 São Paulo','America/Sao_Paulo'],
+ ['SYD','悉尼 Sydney','Australia/Sydney'],['AKL','奥克兰 Auckland','Pacific/Auckland'],['UTC','UTC','UTC'],
+].map(([code,name,tz])=>({code,name,tz}));
+const byCode=c=>CITIES.find(x=>x.code===c);
+const DEFAULT=()=>({zones:['BEI','SFO','NYC'].map(c=>({label:c,city:c})),hours:36,dayStart:7,dayEnd:19});
+const MINZ=2,MAXZ=6;
+let cfg=load();
+function load(){try{const c=JSON.parse(localStorage.getItem('deskzones'));if(c&&c.zones&&c.zones.length>=MINZ&&c.zones.every(z=>byCode(z.city)))return c}catch(e){}return DEFAULT()}
+function save(){try{localStorage.setItem('deskzones',JSON.stringify(cfg))}catch(e){}}
+const tzOf=z=>byCode(z.city).tz;
+
 const pad=n=>String(n).padStart(2,'0');
 const F={};
 function P(d,tz){
-  const f=F[tz]||(F[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short'}));
+  const f=F[tz]||(F[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',weekday:'short'}));
   const o={};for(const p of f.formatToParts(d))o[p.type]=p.value;
-  return {h:(+o.hour)%24,m:+o.minute,wd:o.weekday,day:o.year+o.month+o.day};
+  return {h:(+o.hour)%24,m:+o.minute,wd:o.weekday,md:o.month+'/'+o.day,day:o.year+'-'+o.month+'-'+o.day};
 }
-const isDay=h=>h>=7&&h<19;
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function off(tz){const d=new Date(),p=P(d,tz),u=P(d,'UTC');let m=(p.h*60+p.m)-(u.h*60+u.m);if(p.day!==u.day)m+=(Date.parse(p.day)>Date.parse(u.day)?1440:-1440);
+  const s=m<0?'−':'+',a=Math.abs(m);return 'UTC'+s+Math.floor(a/60)+(a%60?':'+pad(a%60):'')}
+const isDay=h=>h>=cfg.dayStart&&h<cfg.dayEnd;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
 const W=$('w'),SC=$('sc'),RW=$('rows');
 let start,events=[],draft=null;
+const colW=n=>n<=3?102:n===4?90:n===5?80:72;
 
+/* 示例占用：围绕当前时间生成，各种情况都有 */
 function seed(){
   const h=new Date();h.setMinutes(0,0,0);const b=+h;
   const mk=(s,e,t,src)=>({id:Math.random().toString(36).slice(2),s:b+s*HOUR,e:b+e*HOUR,t,src});
-  events=[mk(1,1.5,'Stand-up','g'),mk(3,4,'设计评审','g'),mk(5.5,6.5,'健身','a'),mk(9,10,'和北京团队对齐','g'),
-          mk(14,15,'投资人电话','g'),mk(17,17.5,'牙医','a'),mk(20,21.5,'Auramy 周会','g'),mk(25,26,'Kim 1:1','g')];
+  events=[
+    mk(1,1.5,'Stand-up','g'),
+    mk(2.5,4,'设计评审','g'),            // 跨整点
+    mk(5,6,'健身','a'),
+    mk(8,9,'和北京团队对齐','g'),
+    mk(8.5,9.5,'接孩子','a'),             // 和上一个重叠
+    mk(12,15,'Offsite','g'),             // 长时段
+    mk(17,17.5,'牙医','a'),
+    mk(20,21.5,'周会','g'),
+    mk(25,26,'1:1','g'),
+    mk(29.5,30,'电话','a'),
+  ];
 }
 const y=t=>(t-start)/HOUR*RH();
 
+function layout(){
+  const n=cfg.zones.length,cw=colW(n);
+  const cols=`repeat(${n},${cw}px)`;
+  W.style.width=(16+n*cw+(n-1)*4)+'px';
+  W.classList.toggle('compact',n>=4);
+  document.documentElement.style.setProperty('--fs',(n<=3?15:n===4?14:13)+'px');
+  $('hd').style.gridTemplateColumns=cols;
+  return cols;
+}
 function render(){
+  const cols=layout();
   const now=new Date(),H=new Date(now);H.setMinutes(0,0,0);start=+H;
-  const end=start+ROWS*HOUR;
-  $('hd').innerHTML=Z.map(z=>{const p=P(now,z.tz);const me=p.h===now.getHours()&&p.m===now.getMinutes();
-    return `<span class="${me?'me':''}">${z.n}</span>`}).join('');
-  $('mb').textContent=`${WDC[now.toLocaleDateString('en-US',{weekday:'short'})]} ${now.getHours()}:${pad(now.getMinutes())}`;
-  const grid=[];
-  for(let i=0;i<ROWS;i++)grid.push(Z.map(z=>P(new Date(start+i*HOUR),z.tz)));
+  const R=cfg.hours,end=start+R*HOUR,zs=cfg.zones;
+  $('hd').innerHTML=zs.map(z=>`<span>${esc(z.label)}</span>`).join('');
+  $('mb').textContent=now.toLocaleDateString('zh-CN',{weekday:'short'})+' '+now.getHours()+':'+pad(now.getMinutes());
+  const grid=[];for(let i=0;i<R;i++)grid.push(zs.map(z=>P(new Date(start+i*HOUR),tzOf(z))));
   let html='';
-  for(let i=0;i<ROWS;i++){
-    html+=`<div class="row${i===0?' now':''}">`+grid[i].map((p,k)=>{
-      const s=i===0||p.day!==grid[i-1][k].day, e=i===ROWS-1||p.day!==grid[i+1][k].day;
-      const label=i===0?(()=>{const q=P(now,Z[k].tz);return pad(q.h)+':'+pad(q.m)})():pad(p.h)+':00';
-      return `<div class="cell ${isDay(p.h)?'day':'night'}${s?' s':''}${e?' e':''}">${label}${s?`<em>${p.wd}</em>`:''}</div>`;
+  for(let i=0;i<R;i++){
+    html+=`<div class="row${i===0?' now':''}" style="grid-template-columns:${cols}">`+grid[i].map((p,k)=>{
+      const s=i===0||p.day!==grid[i-1][k].day,e=i===R-1||p.day!==grid[i+1][k].day;
+      const q=i===0?P(now,tzOf(zs[k])):p;
+      return `<div class="cell ${isDay(p.h)?'day':'night'}${s?' s':''}${e?' e':''}">${pad(q.h)}:${pad(q.m)}${s?`<em>${p.wd}<i>${p.md}</i></em>`:''}</div>`;
     }).join('')+`</div>`;
   }
   const vis=events.filter(e=>e.e>start&&e.s<end);
@@ -152,16 +220,16 @@ function render(){
   if(draft)mountComposer();
 }
 
-/* 悬停：半小时格 + 显示占用名字 */
-function slotAt(ev){const r=RW.getBoundingClientRect();return Math.max(0,Math.min(ROWS*2-1,Math.floor((ev.clientY-r.top)/(RH()/2))))}
+/* 悬停 */
+function slotAt(ev){const r=RW.getBoundingClientRect();return Math.max(0,Math.min(cfg.hours*2-1,Math.floor((ev.clientY-r.top)/(RH()/2))))}
 RW.addEventListener('mousemove',ev=>{
   if(draft||ev.target.closest('.cmp'))return;
   $('gh').style.top=slotAt(ev)*RH()/2+'px';
   const t=start+((ev.clientY-RW.getBoundingClientRect().top)/RH())*HOUR;
-  const hit=events.find(e=>e.s<=t&&t<e.e),tip=$('tip');
-  if(hit){const a=new Date(hit.s),b=new Date(hit.e);
-    tip.textContent=`${hit.t}  ${pad(a.getHours())}:${pad(a.getMinutes())}–${pad(b.getHours())}:${pad(b.getMinutes())}`;
-    tip.style.top=(y(hit.s)+2)+'px';tip.classList.add('on')}
+  const hits=events.filter(e=>e.s<=t&&t<e.e),tip=$('tip');
+  if(hits.length){const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+    tip.innerHTML=hits.map(h=>`<div><b style="background:var(--${h.src})"></b>${esc(h.t)}  ${hm(new Date(h.s))}–${hm(new Date(h.e))}</div>`).join('');
+    tip.style.top=(Math.max(y(Math.min(...hits.map(h=>h.s))),0)+2)+'px';tip.classList.add('on')}
   else tip.classList.remove('on');
 });
 RW.addEventListener('mouseleave',()=>{const t=$('tip');t&&t.classList.remove('on')});
@@ -177,21 +245,21 @@ RW.addEventListener('click',ev=>{
 
 function mountComposer(){
   const c=document.createElement('div');c.className='cmp';
-  const dur=(draft.e-draft.s)/HOUR;
-  const zt=Z.map(z=>{const a=P(new Date(draft.s),z.tz),b=P(new Date(draft.e),z.tz);
-    return `<div>${z.n} ${a.wd}<b>${pad(a.h)}:${pad(a.m)}–${pad(b.h)}:${pad(b.m)}</b></div>`}).join('');
+  const dur=(draft.e-draft.s)/HOUR,n=cfg.zones.length;
+  const zt=cfg.zones.map(z=>{const a=P(new Date(draft.s),tzOf(z)),b=P(new Date(draft.e),tzOf(z));
+    return `<div>${esc(z.label)} ${a.wd} ${a.md}<b>${pad(a.h)}:${pad(a.m)}–${pad(b.h)}:${pad(b.m)}</b></div>`}).join('');
   const clash=events.filter(e=>e.s<draft.e&&e.e>draft.s);
-  c.innerHTML=`<div class="zt">${zt}</div>
+  c.innerHTML=`<div class="zt" style="grid-template-columns:repeat(${n},1fr)">${zt}</div>
     <input placeholder="新日程" value="${esc(draft.t)}" maxlength="60">
     <div class="opts">
       <div class="seg" id="du">${[[.5,'30分'],[1,'1小时'],[1.5,'1.5小时'],[2,'2小时']].map(([v,l])=>`<button data-v="${v}" class="${v===dur?'sel':''}">${l}</button>`).join('')}</div>
-      <div class="seg" id="sr">${Object.entries(SRC).map(([k,l])=>`<button data-s="${k}" class="${k===draft.src?'sel':''}">${l}</button>`).join('')}</div>
+      <div class="seg" id="sr">${[['g','Google'],['a','日历']].map(([k,l])=>`<button data-s="${k}" class="${k===draft.src?'sel':''}">${l}</button>`).join('')}</div>
     </div>
     ${clash.length?`<div class="warn">与「${esc(clash[0].t)}」重叠</div>`:''}
     <div class="act"><button class="no">取消</button><button class="ok">创建</button></div>`;
   RW.appendChild(c);
   let top=y(draft.e)+6;const ch=c.offsetHeight;
-  if(top+ch>ROWS*RH())top=y(draft.s)-ch-6;
+  if(top+ch>cfg.hours*RH())top=y(draft.s)-ch-6;
   c.style.top=top+'px';
   const inp=c.querySelector('input');
   inp.addEventListener('input',()=>draft.t=inp.value);
@@ -217,8 +285,50 @@ function activate(){clearTimeout(sleepT);W.classList.add('on')}
 function scheduleSleep(ms=1400){clearTimeout(sleepT);sleepT=setTimeout(()=>{if(!draft&&!W.matches(':hover'))W.classList.remove('on')},ms)}
 W.addEventListener('pointerenter',activate);
 W.addEventListener('pointerleave',()=>scheduleSleep());
-document.addEventListener('pointerdown',e=>{if(!W.contains(e.target)){if(draft)cancel();clearTimeout(sleepT);W.classList.remove('on')}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&draft)cancel()});
+document.addEventListener('pointerdown',e=>{
+  if(!W.contains(e.target)&&!$('set').contains(e.target)&&!$('gl').contains(e.target)){if(draft)cancel();clearTimeout(sleepT);W.classList.remove('on');closeSet()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(draft)cancel();closeSet()}});
+
+/* 设置 */
+const SET=$('set');
+function opts(sel){return CITIES.map(c=>`<option value="${c.code}"${c.code===sel?' selected':''}>${c.name}  ${off(c.tz)}</option>`).join('')}
+function renderSet(){
+  const n=cfg.zones.length;
+  SET.innerHTML=`<h4>时区</h4>`+cfg.zones.map((z,i)=>`<div class="zr" data-i="${i}">
+      <div class="mv"><button data-a="up"${i?'':' disabled'}>▲</button><button data-a="dn"${i<n-1?'':' disabled'}>▼</button></div>
+      <input value="${esc(z.label)}" maxlength="12" data-a="label">
+      <select data-a="city">${opts(z.city)}</select>
+      <button class="rm" data-a="rm"${n>MINZ?'':' disabled'}>⊖</button></div>`).join('')+
+    `<button class="add" id="add"${n<MAXZ?'':' disabled'}>＋ 添加时区</button><hr>
+    <div class="ln">显示<select id="hrs">${[24,36,48,72].map(h=>`<option value="${h}"${h===cfg.hours?' selected':''}>${h} 小时</option>`).join('')}</select></div>
+    <div class="ln">白天时段<select id="ds">${[...Array(9)].map((_,i)=>i+4).map(h=>`<option value="${h}"${h===cfg.dayStart?' selected':''}>${h}:00</option>`).join('')}</select>–<select id="de">${[...Array(10)].map((_,i)=>i+15).map(h=>`<option value="${h}"${h===cfg.dayEnd?' selected':''}>${h}:00</option>`).join('')}</select></div>
+    <button class="rs" id="rs">恢复默认</button>`;
+}
+SET.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const r=b.closest('.zr'),i=r?+r.dataset.i:-1,a=b.dataset.a;
+  if(a==='up'||a==='dn'){const j=a==='up'?i-1:i+1;[cfg.zones[i],cfg.zones[j]]=[cfg.zones[j],cfg.zones[i]]}
+  else if(a==='rm'&&cfg.zones.length>MINZ)cfg.zones.splice(i,1);
+  else if(b.id==='add'&&cfg.zones.length<MAXZ){const used=new Set(cfg.zones.map(tzOf));const c=CITIES.find(c=>!used.has(c.tz))||CITIES[0];cfg.zones.push({label:c.code,city:c.code})}
+  else if(b.id==='rs')cfg=DEFAULT();
+  else return;
+  changed(true);
+});
+SET.addEventListener('input',e=>{
+  const t=e.target,r=t.closest('.zr');
+  if(t.dataset.a==='label'){cfg.zones[+r.dataset.i].label=t.value;changed(false)}
+});
+SET.addEventListener('change',e=>{
+  const t=e.target,r=t.closest('.zr');
+  if(t.dataset.a==='city'){const z=cfg.zones[+r.dataset.i];z.city=t.value;z.label=t.value;changed(true)}
+  else if(t.id==='hrs'){cfg.hours=+t.value;changed(false)}
+  else if(t.id==='ds'){cfg.dayStart=+t.value;changed(false)}
+  else if(t.id==='de'){cfg.dayEnd=+t.value;changed(false)}
+});
+function changed(rebuildSet){save();if(draft){draft=null;W.classList.remove('editing')}keep(render);if(rebuildSet)renderSet()}
+function closeSet(){SET.classList.remove('on');$('gl').classList.remove('on')}
+$('gl').onclick=()=>{const on=!SET.classList.contains('on');if(on){renderSet();SET.classList.add('on');$('gl').classList.add('on')}else closeSet()};
 
 seed();render();
 setInterval(()=>{if(!draft)keep(render)},15000);
