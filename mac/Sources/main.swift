@@ -103,12 +103,15 @@ final class Model: ObservableObject {
     @Published var hoverY: CGFloat?
     @Published var access = false
     @Published var error: String?
+    @Published var height: CGFloat = 700
     let rowH: CGFloat = 27
     let store = EKEventStore()
     var googleCal: EKCalendar?
     var appleCal: EKCalendar?
     var makeKey: () -> Void = {}
     var openSettings: () -> Void = {}
+    var resizeTo: (CGFloat) -> Void = { _ in }
+    var resizeEnd: () -> Void = {}
     private var sleepWork: DispatchWorkItem?
     private var lastHour = -1
 
@@ -244,6 +247,30 @@ final class DragNSView: NSView {
     override func mouseDown(with e: NSEvent) { window?.performDrag(with: e) }
     override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
 }
+/// 底部拖动条：上下拖改变组件高度（顶边不动）
+final class ResizeNSView: NSView {
+    var onResize: (CGFloat) -> Void = { _ in }
+    var onEnd: () -> Void = {}
+    private var startH: CGFloat = 0, startY: CGFloat = 0
+    override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.cursorUpdate, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+    override func cursorUpdate(with e: NSEvent) { NSCursor.resizeUpDown.set() }
+    override func mouseEntered(with e: NSEvent) { NSCursor.resizeUpDown.set() }
+    override func mouseExited(with e: NSEvent) { NSCursor.arrow.set() }
+    override func mouseDown(with e: NSEvent) { startH = window?.frame.height ?? 0; startY = NSEvent.mouseLocation.y }
+    override func mouseDragged(with e: NSEvent) { onResize(startH + (startY - NSEvent.mouseLocation.y)) }
+    override func mouseUp(with e: NSEvent) { onEnd() }
+}
+struct ResizeArea: NSViewRepresentable {
+    var resize: (CGFloat) -> Void; var end: () -> Void
+    func makeNSView(context: Context) -> ResizeNSView { let v = ResizeNSView(); updateNSView(v, context: context); return v }
+    func updateNSView(_ v: ResizeNSView, context: Context) { v.onResize = resize; v.onEnd = end }
+}
+
 struct DragArea: NSViewRepresentable {
     func makeNSView(context: Context) -> DragNSView { DragNSView() }
     func updateNSView(_ v: DragNSView, context: Context) {}
@@ -377,7 +404,6 @@ struct Composer: View {
 
 struct WidgetView: View {
     @ObservedObject var m: Model
-    let height: CGFloat
 
     func gridLayer(grid: [[Parts]], nowP: [Parts], n: Int, bg: Bool, fg: Bool) -> some View {
         VStack(spacing: 0) {
@@ -476,8 +502,15 @@ struct WidgetView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
         }
-        .padding(8)
-        .frame(width: Model.width(n), height: height, alignment: .top)
+        .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 12)
+        .frame(width: Model.width(n), height: m.height, alignment: .top)
+        .overlay(alignment: .bottom) {
+            ZStack {
+                Capsule().fill(Color.white.opacity(m.active ? 0.5 : 0.25)).frame(width: 36, height: 4)
+                ResizeArea(resize: { m.resizeTo($0) }, end: { m.resizeEnd() })
+            }
+            .frame(width: 120, height: 12)
+        }
         .background(
             ZStack {
                 Blur()
@@ -635,6 +668,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         let vf = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         height = min(vf.height - 24, 780)
+        let savedH = UserDefaults.standard.double(forKey: "height")
+        if savedH >= 120 { height = min(savedH, vf.height - 24) }
+        m.height = height
         let w = Model.width(m.zones.count)
         var origin = NSPoint(x: vf.minX + 14, y: vf.maxY - height - 12)
         if let s = UserDefaults.standard.string(forKey: "origin") { let p = NSPointFromString(s); if p != .zero { origin = p } }
@@ -649,13 +685,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.acceptsMouseMovedEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         panel.level = pinned ? .floating : desktopLevel
-        panel.contentView = Host(rootView: WidgetView(m: m, height: height))
+        panel.contentView = Host(rootView: WidgetView(m: m))
         panel.delegate = self
         panel.alphaValue = 0.6
         panel.orderFrontRegardless()
 
         m.makeKey = { [weak self] in self?.panel.makeKey() }
         m.openSettings = { [weak self] in self?.openSettings() }
+        m.resizeTo = { [weak self] h in
+            guard let self else { return }
+            let vf = panel.screen?.visibleFrame ?? NSScreen.main!.visibleFrame
+            let f = panel.frame
+            let nh = max(150, min(h, f.maxY - vf.minY))
+            m.height = nh
+            panel.setFrame(NSRect(x: f.minX, y: f.maxY - nh, width: f.width, height: nh), display: true)
+        }
+        m.resizeEnd = { [weak self] in
+            guard let self else { return }
+            UserDefaults.standard.set(Double(m.height), forKey: "height")
+            UserDefaults.standard.set(NSStringFromPoint(panel.frame.origin), forKey: "origin")
+        }
         m.$active.removeDuplicates().sink { [weak self] on in
             NSAnimationContext.runAnimationGroup { c in c.duration = 0.35; self?.panel.animator().alphaValue = on ? 1 : 0.6 }
         }.store(in: &bag)
@@ -678,6 +727,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 let zs = codes.split(separator: ",").compactMap { c in CITIES.first { $0.code == c }.map(ZoneCfg.init) }
                 if zs.count >= MIN_ZONES { m.cfg.zones = zs }
             }
+            if let hs = env["DESKZONES_SNAP_HEIGHT"], let hv = Double(hs) { m.resizeTo(CGFloat(hv)) }
             if env["DESKZONES_SNAP_DEMO"] != nil {
                 let b = m.start
                 m.busy = [(1.0, 1.5, "Stand-up", true), (2.5, 4, "设计评审", true), (5, 6, "健身", false), (8, 9, "对齐", true), (8.5, 9.5, "接孩子", false)]

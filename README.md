@@ -19,6 +19,7 @@ A desktop time-zone cheat sheet for macOS. Line up 2–6 time zones hour by hour
 - **日历占用**：通过 EventKit 读取「日历」App 里的所有账户（iCloud、Google、Exchange…），被占用的时段用斜线标出（蓝 = Google，红 = 其他日历），悬停显示标题。
 - **点一下建日程**：按半小时对齐，选时长、写进 Google 还是本地日历，和已有日程重叠会提示。
 - **不打扰**：平时半透明、贴在桌面层，鼠标移上来才变清楚；不占 Dock。
+- **高度可调**：拖底部的小横条把表拉长或缩短，顶边不动，高度会记住。
 - 菜单栏图标：设置 / 始终在最上层 / 开机自动启动 / 放回左上角 / 日历权限。
 
 ## 安装 Install

@@ -23,12 +23,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 .caption{position:fixed;right:18px;bottom:14px;font-size:11px;opacity:.6}
 
 /* ---------- 小组件 ---------- */
-.w{position:fixed;top:38px;left:14px;max-height:calc(100vh - 52px);
-  display:flex;flex-direction:column;border-radius:22px;padding:8px;
+.w{position:fixed;top:38px;left:14px;height:min(780px,calc(100vh - 52px));max-height:calc(100vh - 52px);min-height:150px;
+  display:flex;flex-direction:column;border-radius:22px;padding:8px 8px 12px;
   background:rgba(20,70,130,.22);border:1px solid rgba(255,255,255,.28);
   backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
   opacity:.6;transition:opacity .4s,background .4s,box-shadow .4s,width .3s;z-index:3;user-select:none}
 .w.on{opacity:1;background:rgba(14,52,104,.55);box-shadow:0 24px 60px rgba(0,20,60,.35)}
+.grip{position:absolute;left:50%;bottom:0;width:120px;height:12px;margin-left:-60px;cursor:ns-resize;touch-action:none}
+.grip::after{content:"";position:absolute;left:42px;right:42px;top:4px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);transition:background .3s}
+.w.on .grip::after,.grip:hover::after{background:rgba(255,255,255,.55)}
 .hd,.row{display:grid;gap:4px}
 .hd{padding:4px 0 6px;text-align:center;font-size:13px;font-weight:800;letter-spacing:.05em}
 .hd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -128,6 +131,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 <div class="w" id="w">
   <div class="hd" id="hd"></div>
   <div class="sc" id="sc"><div class="rows" id="rows"></div></div>
+  <div class="grip" id="grip"></div>
 </div>
 
 <div class="set" id="set"></div>
@@ -331,6 +335,13 @@ function changed(rebuildSet){save();if(draft){draft=null;W.classList.remove('edi
 function closeSet(){SET.classList.remove('on');$('gl').classList.remove('on')}
 $('gl').onclick=()=>{const on=!SET.classList.contains('on');if(on){renderSet();SET.classList.add('on');$('gl').classList.add('on')}else closeSet()};
 
+/* 底部拖动改高度 */
+(()=>{const g=$('grip');let y0,h0;
+  try{const h=+localStorage.getItem('deskzones-h');if(h>=150)W.style.height=Math.min(h,innerHeight-52)+'px'}catch(e){}
+  g.addEventListener('pointerdown',e=>{y0=e.clientY;h0=W.getBoundingClientRect().height;g.setPointerCapture(e.pointerId);activate();e.preventDefault()});
+  g.addEventListener('pointermove',e=>{if(y0==null)return;W.style.height=Math.max(150,Math.min(innerHeight-52,h0+e.clientY-y0))+'px'});
+  g.addEventListener('pointerup',()=>{y0=null;try{localStorage.setItem('deskzones-h',parseFloat(W.style.height))}catch(e){}});
+})();
 seed();render();
 setInterval(()=>{if(!draft)keep(render)},15000);
 </script>
