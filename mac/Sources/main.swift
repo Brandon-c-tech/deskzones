@@ -263,17 +263,18 @@ let nightFill = Color(red: 4 / 255, green: 30 / 255, blue: 70 / 255).opacity(0.3
 
 struct Cell: View {
     let text: String; let chip: (String, String)?; let day: Bool; let s: Bool; let e: Bool; let bold: Bool; let h: CGFloat; let size: CGFloat; var compact = false
+    var bg = true; var fg = true   // 分层画：底色 → 占用斜线 → 文字
     var body: some View {
         ZStack {
-            UnevenRoundedRectangle(topLeadingRadius: s ? 10 : 0, bottomLeadingRadius: e ? 10 : 0,
+            if bg { UnevenRoundedRectangle(topLeadingRadius: s ? 10 : 0, bottomLeadingRadius: e ? 10 : 0,
                                    bottomTrailingRadius: e ? 10 : 0, topTrailingRadius: s ? 10 : 0)
                 .fill(day ? Color.white.opacity(0.27) : nightFill)
-                .padding(.top, s ? 3 : 0).padding(.bottom, e ? 3 : 1)
-            Text(text)
+                .padding(.top, s ? 3 : 0).padding(.bottom, e ? 3 : 1) }
+            if fg { Text(text)
                 .font(.system(size: size, weight: bold ? .heavy : .medium).monospacedDigit())
                 .foregroundStyle(Color.white.opacity(day || bold ? 1 : 0.85))
-                .padding(.trailing, chip != nil ? (compact ? 24 : 30) : 0)
-            if let chip {
+                .padding(.trailing, chip != nil ? (compact ? 24 : 30) : 0) }
+            if fg, let chip {
                 HStack {
                     Spacer()
                     VStack(spacing: -1) {
@@ -378,6 +379,24 @@ struct WidgetView: View {
     @ObservedObject var m: Model
     let height: CGFloat
 
+    func gridLayer(grid: [[Parts]], nowP: [Parts], n: Int, bg: Bool, fg: Bool) -> some View {
+        VStack(spacing: 0) {
+            ForEach(0..<m.rows, id: \.self) { i in
+                HStack(spacing: 4) {
+                    ForEach(0..<n, id: \.self) { k in
+                        let p = grid[i][k]
+                        let s = i == 0 || p.day != grid[i - 1][k].day
+                        let e = i == m.rows - 1 || p.day != grid[i + 1][k].day
+                        Cell(text: i == 0 ? "\(two(nowP[k].h)):\(two(nowP[k].m))" : "\(two(p.h)):\(two(p.m))",
+                             chip: s ? (p.wd, p.md) : nil, day: m.isDay(p.h), s: s, e: e, bold: i == 0,
+                             h: m.rowH, size: m.fontSize, compact: n >= 4, bg: bg, fg: fg)
+                    }
+                }
+                .id(bg ? i : -1 - i)
+            }
+        }
+    }
+
     var body: some View {
         let start = m.start
         let zs = m.zones
@@ -404,23 +423,9 @@ struct WidgetView: View {
                         Tracker(move: { p in m.hoverY = p.y }, exit: { m.hoverY = nil })
                             .frame(height: total)
 
-                        VStack(spacing: 0) {
-                            ForEach(0..<m.rows, id: \.self) { i in
-                                HStack(spacing: 4) {
-                                    ForEach(0..<n, id: \.self) { k in
-                                        let p = grid[i][k]
-                                        let s = i == 0 || p.day != grid[i - 1][k].day
-                                        let e = i == m.rows - 1 || p.day != grid[i + 1][k].day
-                                        Cell(text: i == 0 ? "\(two(nowP[k].h)):\(two(nowP[k].m))" : "\(two(p.h)):\(two(p.m))",
-                                             chip: s ? (p.wd, p.md) : nil, day: m.isDay(p.h), s: s, e: e, bold: i == 0,
-                                             h: m.rowH, size: m.fontSize, compact: n >= 4)
-                                    }
-                                }
-                                .id(i)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture(coordinateSpace: .local) { loc in m.tap(y: loc.y) }
+                        gridLayer(grid: grid, nowP: nowP, n: n, bg: true, fg: false)
+                            .contentShape(Rectangle())
+                            .onTapGesture(coordinateSpace: .local) { loc in m.tap(y: loc.y) }
 
                         // 已占用：淡淡一层
                         ForEach(m.busy.filter { $0.end > start && $0.start < endT }) { b in
@@ -434,6 +439,7 @@ struct WidgetView: View {
                                 .frame(height: max(bt - t - 2, 4)).offset(y: t + 1)
                                 .allowsHitTesting(false)
                         }
+                        gridLayer(grid: grid, nowP: nowP, n: n, bg: false, fg: true).allowsHitTesting(false)
                         // 悬停半小时格 + 占用标题
                         if m.active, m.draft == nil, let hy = m.hoverY {
                             let slot = floor(hy / (m.rowH / 2))

@@ -34,25 +34,26 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 .hd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc{overflow-y:auto;scrollbar-width:none;position:relative;border-radius:12px}
 .sc::-webkit-scrollbar{display:none}
-.rows{position:relative}
+.rows{position:relative;isolation:isolate}
 .row{height:var(--ROW);position:relative;cursor:pointer}
 .cell{position:relative;display:flex;align-items:center;justify-content:center;
-  font-size:var(--fs,15px);font-weight:500;font-variant-numeric:tabular-nums;z-index:1}
-.cell::before{content:"";position:absolute;left:0;right:0;top:0;bottom:1px;z-index:-1;background:rgba(4,30,70,.34)}
+  font-size:var(--fs,15px);font-weight:500;font-variant-numeric:tabular-nums}
+.cell span,.cell em{position:relative;z-index:3}
+.cell::before{content:"";position:absolute;left:0;right:0;top:0;bottom:1px;z-index:0;background:rgba(4,30,70,.34)}
 .cell.day::before{background:rgba(255,255,255,.27)}
 .cell.s::before{top:3px;border-top-left-radius:10px;border-top-right-radius:10px}
 .cell.e::before{bottom:3px;border-bottom-left-radius:10px;border-bottom-right-radius:10px}
 .cell.night{color:rgba(255,255,255,.82)}
 .cell.s{padding-right:30px}
 .row.now .cell{font-weight:800}
-.cell em{position:absolute;right:4px;font-style:normal;font-size:9px;line-height:9px;font-weight:700;text-align:center;
+.cell em{position:absolute!important;right:4px;font-style:normal;font-size:9px;line-height:9px;font-weight:700;text-align:center;
   padding:1px 4px;border-radius:5px;background:rgba(255,255,255,.24);color:rgba(255,255,255,.92)}
 .cell em i{display:block;font-style:normal;font-weight:600}
 .compact .cell.s{padding-right:24px}
 .compact .cell em{font-size:7.5px;line-height:8px;padding:1px 2.5px;right:3px}
 
 /* 占用 */
-.busy{position:absolute;left:0;right:0;pointer-events:none;z-index:2;border-radius:4px;
+.busy{position:absolute;left:0;right:0;pointer-events:none;z-index:1;border-radius:4px;
   background:
     repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 70%,transparent) 0 1.6px,transparent 1.6px 6px),
     color-mix(in srgb,var(--c) 16%,transparent);
@@ -209,7 +210,7 @@ function render(){
     html+=`<div class="row${i===0?' now':''}" style="grid-template-columns:${cols}">`+grid[i].map((p,k)=>{
       const s=i===0||p.day!==grid[i-1][k].day,e=i===R-1||p.day!==grid[i+1][k].day;
       const q=i===0?P(now,tzOf(zs[k])):p;
-      return `<div class="cell ${isDay(p.h)?'day':'night'}${s?' s':''}${e?' e':''}">${pad(q.h)}:${pad(q.m)}${s?`<em>${p.wd}<i>${p.md}</i></em>`:''}</div>`;
+      return `<div class="cell ${isDay(p.h)?'day':'night'}${s?' s':''}${e?' e':''}"><span>${pad(q.h)}:${pad(q.m)}</span>${s?`<em>${p.wd}<i>${p.md}</i></em>`:''}</div>`;
     }).join('')+`</div>`;
   }
   const vis=events.filter(e=>e.e>start&&e.s<end);
