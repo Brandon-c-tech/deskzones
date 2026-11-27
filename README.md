@@ -1,8 +1,8 @@
 # DeskZones · 桌面时区表
 
-一张贴在 Mac 桌面上的时区速查表：2–6 个时区逐小时对照，白天浅、夜里深，日历里被占用的时段用斜线标出来，点一下就能在那个时段建日程。
+一张贴在 Mac 桌面上的时区速查表：2–6 个时区逐小时对照，白天浅、夜里深，日历里被占用的时段用色块标出来，点一下就能在那个时段建日程。
 
-A desktop time-zone cheat sheet for macOS. Line up 2–6 time zones hour by hour, see at a glance who's awake, with busy slots from your calendars hatched in, and click any slot to create an event.
+A desktop time-zone cheat sheet for macOS. Line up 2–6 time zones hour by hour, see at a glance who's awake, with busy slots from your calendars blocked in, and click any slot to create an event.
 
 <p>
 <img src="docs/screenshot.png" width="300" alt="DeskZones, three zones">
@@ -16,7 +16,7 @@ A desktop time-zone cheat sheet for macOS. Line up 2–6 time zones hour by hour
 - **任意时区，2–6 个**：从常用城市里选，或者搜索任意 IANA 时区；表头标签随便改（`北京`、`BEI`、`HQ`、`妈妈` 都行）。默认是北京 / 旧金山 / 纽约。
 - **一眼看出谁醒着**：白天时段浅色、夜里深色，时段可以在设置里调。
 - **跨天分段**：每列到 0 点断成新的一段，标上星期和日期（`Sat 11/28`）。
-- **日历占用**：通过 EventKit 读取「日历」App 里的所有账户（iCloud、Google、Exchange…），被占用的时段用斜线标出（蓝 = Google，红 = 其他日历），悬停显示标题。
+- **日历占用**：通过 EventKit 读取「日历」App 里的所有账户（iCloud、Google、Exchange…），被占用的时段用半透明色块加边框标出（蓝 = Google，红 = 其他日历），时间数字始终在色块上方，悬停显示标题。
 - **点一下建日程**：按半小时对齐，选时长、写进 Google 还是本地日历，和已有日程重叠会提示。
 - **不打扰**：平时半透明、贴在桌面层，鼠标移上来才变清楚；不占 Dock。
 - **高度可调**：拖底部的小横条把表拉长或缩短，顶边不动，高度会记住。

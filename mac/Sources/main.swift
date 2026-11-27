@@ -319,19 +319,6 @@ struct Cell: View {
     }
 }
 
-/// 占用时段的斜线阴影
-struct Hatch: View {
-    let c: Color
-    var body: some View {
-        Canvas { ctx, size in
-            var p = Path()
-            var x: CGFloat = -size.height
-            while x < size.width { p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x + size.height, y: size.height)); x += 6 }
-            ctx.stroke(p, with: .color(c.opacity(0.7)), lineWidth: 1.4)
-        }
-    }
-}
-
 struct Seg<T: Hashable>: View {
     let items: [(T, String)]; @Binding var sel: T; var tint: (T) -> Color = { _ in Color.white.opacity(0.24) }
     var body: some View {
@@ -457,11 +444,10 @@ struct WidgetView: View {
                         ForEach(m.busy.filter { $0.end > start && $0.start < endT }) { b in
                             let t = m.y(max(b.start, start)), bt = m.y(min(b.end, endT))
                             let c = b.google ? gBlue : aRed
-                            RoundedRectangle(cornerRadius: 4).fill(c.opacity(0.16))
-                                .overlay(Hatch(c: c))
-                                .overlay(alignment: .leading) { Rectangle().fill(c).frame(width: 3) }
+                            RoundedRectangle(cornerRadius: 4).fill(c.opacity(0.42))
+                                .overlay(alignment: .leading) { Rectangle().fill(c).frame(width: 4) }
                                 .clipShape(RoundedRectangle(cornerRadius: 4))
-                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(c.opacity(0.75), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(c, lineWidth: 1.5))
                                 .frame(height: max(bt - t - 2, 4)).offset(y: t + 1)
                                 .allowsHitTesting(false)
                         }

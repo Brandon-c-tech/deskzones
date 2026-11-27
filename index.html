@@ -57,10 +57,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","H
 
 /* 占用 */
 .busy{position:absolute;left:0;right:0;pointer-events:none;z-index:1;border-radius:4px;
-  background:
-    repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 70%,transparent) 0 1.6px,transparent 1.6px 6px),
-    color-mix(in srgb,var(--c) 16%,transparent);
-  box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 75%,transparent)}
+  background:color-mix(in srgb,var(--c) 42%,transparent);
+  box-shadow:inset 4px 0 0 var(--c),inset 0 0 0 1.5px var(--c)}
 .busy.g{--c:var(--g)}.busy.a{--c:var(--a)}
 .busy.draft{--c:#fff;background:rgba(255,255,255,.16);box-shadow:none;outline:1.5px dashed rgba(255,255,255,.85);outline-offset:-1.5px}
 .busy.flash{animation:fl 1s ease}
