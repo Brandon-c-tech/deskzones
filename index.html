@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三地时刻</title>
+<style>
+:root{--g:#7fb2ff;--a:#ff7a6e;--ROW:27px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+  color:#fff;background:#2a78bf;-webkit-font-smoothing:antialiased}
+.desk{position:fixed;inset:0;background:
+  radial-gradient(900px 700px at 80% 10%,#3f98d8 0%,transparent 60%),
+  radial-gradient(900px 800px at 10% 90%,#5fa9da 0%,transparent 60%),
+  linear-gradient(175deg,#1f6fb8,#3b8ccc 55%,#6aa9d6)}
+.menubar{position:fixed;top:0;left:0;right:0;height:26px;display:flex;align-items:center;gap:18px;
+  padding:0 14px;font-size:13px;background:rgba(255,255,255,.08);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:2}
+.menubar b{font-weight:600}.menubar .sp{flex:1}
+.caption{position:fixed;right:18px;bottom:14px;font-size:11px;opacity:.6}
+
+/* ---------- 小组件 ---------- */
+.w{position:fixed;top:38px;left:14px;width:330px;max-height:calc(100vh - 52px);
+  display:flex;flex-direction:column;border-radius:22px;padding:8px;
+  background:rgba(20,70,130,.22);border:1px solid rgba(255,255,255,.28);
+  backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
+  opacity:.6;transition:opacity .4s,background .4s,box-shadow .4s;z-index:3;user-select:none}
+.w.on{opacity:1;background:rgba(14,52,104,.55);box-shadow:0 24px 60px rgba(0,20,60,.35)}
+
+.hd,.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.hd{padding:4px 0 6px;text-align:center;font-size:13px;font-weight:800;letter-spacing:.06em}
+.hd span{position:relative}
+
+.sc{overflow-y:auto;scrollbar-width:none;position:relative;border-radius:12px}
+.sc::-webkit-scrollbar{display:none}
+.rows{position:relative}
+.row{height:var(--ROW);position:relative;cursor:pointer}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;z-index:1}
+.cell::before{content:"";position:absolute;left:0;right:0;top:0;bottom:1px;z-index:-1;
+  background:rgba(4,30,70,.34)}
+.cell.day::before{background:rgba(255,255,255,.27)}
+.cell.s::before{top:3px;border-top-left-radius:10px;border-top-right-radius:10px}
+.cell.e::before{bottom:3px;border-bottom-left-radius:10px;border-bottom-right-radius:10px}
+.cell.night{color:rgba(255,255,255,.82)}
+.cell.s{padding-right:26px}
+.row.now .cell{font-weight:800;font-size:15px}
+.cell em{position:absolute;right:4px;font-style:normal;font-size:10px;font-weight:700;
+  padding:1px 4px;border-radius:5px;background:rgba(255,255,255,.24);color:rgba(255,255,255,.9)}
+
+/* 占用：淡淡一层 + 左侧细条 */
+.busy{position:absolute;left:0;right:0;pointer-events:none;z-index:2;border-radius:3px;
+  background:color-mix(in srgb,var(--c) 24%,transparent);
+  box-shadow:inset 3px 0 0 var(--c)}
+.busy.g{--c:var(--g)}.busy.a{--c:var(--a)}
+.busy.draft{--c:#fff;background:rgba(255,255,255,.16);box-shadow:none;outline:1.5px dashed rgba(255,255,255,.85);outline-offset:-1.5px}
+.busy.flash{animation:fl 1s ease}
+@keyframes fl{40%{background:color-mix(in srgb,var(--c) 55%,transparent)}}
+.tip{position:absolute;right:4px;z-index:4;pointer-events:none;font-size:10.5px;font-weight:600;
+  padding:2px 6px;border-radius:6px;background:rgba(8,28,60,.92);white-space:nowrap;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+
+.ghost{position:absolute;left:0;right:0;height:calc(var(--ROW)/2);pointer-events:none;z-index:2;border-radius:4px;
+  background:rgba(255,255,255,.16);opacity:0;transition:opacity .12s}
+.w.on .sc:hover .ghost{opacity:1}
+.w.editing .ghost{opacity:0!important}
+
+/* 新建 */
+.cmp{position:absolute;left:0;right:0;z-index:6;border-radius:12px;padding:10px;cursor:default;
+  background:rgba(10,30,62,.97);border:1px solid rgba(255,255,255,.2);box-shadow:0 14px 34px rgba(0,10,40,.45);
+  animation:pop .2s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}}
+.cmp .zt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:8px;text-align:center}
+.cmp .zt div{font-size:10px;font-weight:700;letter-spacing:.04em;color:rgba(255,255,255,.7)}
+.cmp .zt b{display:block;font-size:12px;font-weight:600;color:#fff;margin-top:1px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.cmp input{width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:8px;
+  color:#fff;font:inherit;font-size:13px;padding:6px 9px;outline:none}
+.cmp input::placeholder{color:rgba(255,255,255,.5)}
+.cmp input:focus{border-color:rgba(255,255,255,.55)}
+.opts{display:flex;justify-content:space-between;gap:6px;margin-top:7px}
+.seg{display:flex;background:rgba(255,255,255,.1);border-radius:7px;padding:2px}
+.seg button{border:0;background:none;color:#fff;font:inherit;font-size:11px;padding:3px 6px;border-radius:5px;opacity:.75;cursor:pointer}
+.seg button.sel{background:rgba(255,255,255,.24);opacity:1}
+.seg button[data-s=g].sel{background:color-mix(in srgb,var(--g) 60%,transparent)}
+.seg button[data-s=a].sel{background:color-mix(in srgb,var(--a) 60%,transparent)}
+.warn{font-size:10.5px;color:#ffd479;margin-top:6px}
+.act{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+.act button{border:0;font:inherit;font-size:12px;padding:4px 11px;border-radius:7px;cursor:pointer;color:#fff;background:rgba(255,255,255,.14)}
+.act .ok{background:#fff;color:#0b2a55;font-weight:700}
+
+@media (max-width:380px){.w{left:8px;width:calc(100vw - 16px)}}
+</style>
+</head>
+<body>
+<div class="desk"></div>
+<div class="menubar"><b></b><b>Finder</b><span>文件</span><span>编辑</span><span>显示</span><div class="sp"></div><span id="mb"></span></div>
+<div class="caption">概念演示 · 日程为示例数据</div>
+
+<div class="w" id="w">
+  <div class="hd" id="hd"></div>
+  <div class="sc" id="sc"><div class="rows" id="rows"></div></div>
+</div>
+
+<script>
+const HOUR=36e5,ROWS=36;
+const RH=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ROW'));
+const Z=[{n:'BEI',tz:'Asia/Shanghai'},{n:'SFO',tz:'America/Los_Angeles'},{n:'NYC',tz:'America/New_York'}];
+const WDC={Sun:'周日',Mon:'周一',Tue:'周二',Wed:'周三',Thu:'周四',Fri:'周五',Sat:'周六'};
+const SRC={g:'Google',a:'日历'};
+const pad=n=>String(n).padStart(2,'0');
+const F={};
+function P(d,tz){
+  const f=F[tz]||(F[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short'}));
+  const o={};for(const p of f.formatToParts(d))o[p.type]=p.value;
+  return {h:(+o.hour)%24,m:+o.minute,wd:o.weekday,day:o.year+o.month+o.day};
+}
+const isDay=h=>h>=7&&h<19;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const W=$('w'),SC=$('sc'),RW=$('rows');
+let start,events=[],draft=null;
+
+function seed(){
+  const h=new Date();h.setMinutes(0,0,0);const b=+h;
+  const mk=(s,e,t,src)=>({id:Math.random().toString(36).slice(2),s:b+s*HOUR,e:b+e*HOUR,t,src});
+  events=[mk(1,1.5,'Stand-up','g'),mk(3,4,'设计评审','g'),mk(5.5,6.5,'健身','a'),mk(9,10,'和北京团队对齐','g'),
+          mk(14,15,'投资人电话','g'),mk(17,17.5,'牙医','a'),mk(20,21.5,'Auramy 周会','g'),mk(25,26,'Kim 1:1','g')];
+}
+const y=t=>(t-start)/HOUR*RH();
+
+function render(){
+  const now=new Date(),H=new Date(now);H.setMinutes(0,0,0);start=+H;
+  const end=start+ROWS*HOUR;
+  $('hd').innerHTML=Z.map(z=>{const p=P(now,z.tz);const me=p.h===now.getHours()&&p.m===now.getMinutes();
+    return `<span class="${me?'me':''}">${z.n}</span>`}).join('');
+  $('mb').textContent=`${WDC[now.toLocaleDateString('en-US',{weekday:'short'})]} ${now.getHours()}:${pad(now.getMinutes())}`;
+  const grid=[];
+  for(let i=0;i<ROWS;i++)grid.push(Z.map(z=>P(new Date(start+i*HOUR),z.tz)));
+  let html='';
+  for(let i=0;i<ROWS;i++){
+    html+=`<div class="row${i===0?' now':''}">`+grid[i].map((p,k)=>{
+      const s=i===0||p.day!==grid[i-1][k].day, e=i===ROWS-1||p.day!==grid[i+1][k].day;
+      const label=i===0?(()=>{const q=P(now,Z[k].tz);return pad(q.h)+':'+pad(q.m)})():pad(p.h)+':00';
+      return `<div class="cell ${isDay(p.h)?'day':'night'}${s?' s':''}${e?' e':''}">${label}${s?`<em>${p.wd}</em>`:''}</div>`;
+    }).join('')+`</div>`;
+  }
+  const vis=events.filter(e=>e.e>start&&e.s<end);
+  html+=vis.map(e=>`<div class="busy ${e.src}" data-id="${e.id}" style="top:${y(Math.max(e.s,start))+1}px;height:${y(Math.min(e.e,end))-y(Math.max(e.s,start))-2}px"></div>`).join('');
+  if(draft)html+=`<div class="busy draft" style="top:${y(draft.s)+1}px;height:${y(draft.e)-y(draft.s)-2}px"></div>`;
+  html+=`<div class="ghost" id="gh"></div><div class="tip" id="tip"></div>`;
+  RW.innerHTML=html;
+  if(draft)mountComposer();
+}
+
+/* 悬停：半小时格 + 显示占用名字 */
+function slotAt(ev){const r=RW.getBoundingClientRect();return Math.max(0,Math.min(ROWS*2-1,Math.floor((ev.clientY-r.top)/(RH()/2))))}
+RW.addEventListener('mousemove',ev=>{
+  if(draft||ev.target.closest('.cmp'))return;
+  $('gh').style.top=slotAt(ev)*RH()/2+'px';
+  const t=start+((ev.clientY-RW.getBoundingClientRect().top)/RH())*HOUR;
+  const hit=events.find(e=>e.s<=t&&t<e.e),tip=$('tip');
+  if(hit){const a=new Date(hit.s),b=new Date(hit.e);
+    tip.textContent=`${hit.t}  ${pad(a.getHours())}:${pad(a.getMinutes())}–${pad(b.getHours())}:${pad(b.getMinutes())}`;
+    tip.style.top=(y(hit.s)+2)+'px';tip.classList.add('on')}
+  else tip.classList.remove('on');
+});
+RW.addEventListener('mouseleave',()=>{const t=$('tip');t&&t.classList.remove('on')});
+RW.addEventListener('click',ev=>{
+  if(ev.target.closest('.cmp'))return;
+  activate();
+  let s=start+slotAt(ev)*HOUR/2;
+  const minS=Math.ceil(Date.now()/(HOUR/4))*(HOUR/4);if(s<minS)s=minS;
+  draft={s,e:s+HOUR,t:'',src:draft?draft.src:'g'};
+  W.classList.add('editing');keep(render);
+  setTimeout(()=>{const i=RW.querySelector('.cmp input');i&&i.focus({preventScroll:true})},30);
+});
+
+function mountComposer(){
+  const c=document.createElement('div');c.className='cmp';
+  const dur=(draft.e-draft.s)/HOUR;
+  const zt=Z.map(z=>{const a=P(new Date(draft.s),z.tz),b=P(new Date(draft.e),z.tz);
+    return `<div>${z.n} ${a.wd}<b>${pad(a.h)}:${pad(a.m)}–${pad(b.h)}:${pad(b.m)}</b></div>`}).join('');
+  const clash=events.filter(e=>e.s<draft.e&&e.e>draft.s);
+  c.innerHTML=`<div class="zt">${zt}</div>
+    <input placeholder="新日程" value="${esc(draft.t)}" maxlength="60">
+    <div class="opts">
+      <div class="seg" id="du">${[[.5,'30分'],[1,'1小时'],[1.5,'1.5小时'],[2,'2小时']].map(([v,l])=>`<button data-v="${v}" class="${v===dur?'sel':''}">${l}</button>`).join('')}</div>
+      <div class="seg" id="sr">${Object.entries(SRC).map(([k,l])=>`<button data-s="${k}" class="${k===draft.src?'sel':''}">${l}</button>`).join('')}</div>
+    </div>
+    ${clash.length?`<div class="warn">与「${esc(clash[0].t)}」重叠</div>`:''}
+    <div class="act"><button class="no">取消</button><button class="ok">创建</button></div>`;
+  RW.appendChild(c);
+  let top=y(draft.e)+6;const ch=c.offsetHeight;
+  if(top+ch>ROWS*RH())top=y(draft.s)-ch-6;
+  c.style.top=top+'px';
+  const inp=c.querySelector('input');
+  inp.addEventListener('input',()=>draft.t=inp.value);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')commit();if(e.key==='Escape')cancel()});
+  c.querySelector('#du').onclick=e=>{const b=e.target.closest('button');if(!b)return;draft.e=draft.s+(+b.dataset.v)*HOUR;keep(render,1)};
+  c.querySelector('#sr').onclick=e=>{const b=e.target.closest('button');if(!b)return;draft.src=b.dataset.s;keep(render,1)};
+  c.querySelector('.no').onclick=cancel;c.querySelector('.ok').onclick=commit;
+  const sr=SC.getBoundingClientRect(),cr=c.getBoundingClientRect();
+  if(cr.bottom>sr.bottom)SC.scrollBy({top:cr.bottom-sr.bottom+8,behavior:'smooth'});
+  else if(cr.top<sr.top)SC.scrollBy({top:cr.top-sr.top-8,behavior:'smooth'});
+}
+function keep(fn,focus){const st=SC.scrollTop;fn();SC.scrollTop=st;if(focus){const i=RW.querySelector('.cmp input');i&&i.focus({preventScroll:true})}}
+function cancel(){draft=null;W.classList.remove('editing');keep(render)}
+function commit(){
+  const e={id:Math.random().toString(36).slice(2),s:draft.s,e:draft.e,t:draft.t.trim()||'新日程',src:draft.src};
+  events.push(e);draft=null;W.classList.remove('editing');keep(render);
+  const el=RW.querySelector(`.busy[data-id="${e.id}"]`);el&&el.classList.add('flash');scheduleSleep();
+}
+
+/* 激活 / 休眠 */
+let sleepT;
+function activate(){clearTimeout(sleepT);W.classList.add('on')}
+function scheduleSleep(ms=1400){clearTimeout(sleepT);sleepT=setTimeout(()=>{if(!draft&&!W.matches(':hover'))W.classList.remove('on')},ms)}
+W.addEventListener('pointerenter',activate);
+W.addEventListener('pointerleave',()=>scheduleSleep());
+document.addEventListener('pointerdown',e=>{if(!W.contains(e.target)){if(draft)cancel();clearTimeout(sleepT);W.classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&draft)cancel()});
+
+seed();render();
+setInterval(()=>{if(!draft)keep(render)},15000);
+</script>
+</body>
+</html>
